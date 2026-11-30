@@ -30,6 +30,61 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
     'Other',
   ];
 
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final authState = context.read<AuthState>();
+    final apiClient = context.read<ApiClient>();
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+
+    final newProject = Project(
+      projectName: _projectName,
+      projectDescription: _description,
+      category: _category.toLowerCase(),
+      technologiesUsed: _technologies,
+      projectLink: _projectLink,
+    );
+
+    try {
+      await apiClient.createProject(newProject, token: authState.token!);
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Success'),
+          content: const Text('Project successfully added to backend!'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.pop(context); // Kembali ke halaman utama
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await authState.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Unauthorized. Make sure you are logged in as superuser.',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed: ${e.message}')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,66 +230,7 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
                         Theme.of(context).colorScheme.secondary,
                       ),
                     ),
-                    onPressed: () async {
-                      if (!_formKey.currentState!.validate()) return;
-
-                      final authState = context.read<AuthState>();
-                      final ok = await ensureLoggedIn(context);
-                      if (!ok || !mounted) return;
-
-                      final newProject = Project(
-                        projectName: _projectName,
-                        projectDescription: _description,
-                        category: _category.toLowerCase(),
-                        technologiesUsed: _technologies,
-                        projectLink: _projectLink,
-                      );
-
-                      try {
-                        await context.read<ApiClient>().createProject(
-                          newProject,
-                          token: authState.token!,
-                        );
-                        if (!mounted) return;
-
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Success'),
-                            content: const Text(
-                              'Project successfully added to backend!',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  Navigator.pop(
-                                    context,
-                                  ); // Kembali ke halaman utama
-                                },
-                                child: const Text('OK'),
-                              ),
-                            ],
-                          ),
-                        );
-                      } on ApiException catch (e) {
-                        if (!mounted) return;
-                        if (e.statusCode == 401 || e.statusCode == 403) {
-                          await authState.logout();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Unauthorized. Make sure you are logged in as superuser.',
-                              ),
-                            ),
-                          );
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed: ${e.message}')),
-                          );
-                        }
-                      }
-                    },
+                    onPressed: _submitForm,
                     child: const Text(
                       "Save",
                       style: TextStyle(

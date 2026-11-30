@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/post_form.dart';
+import 'package:myportofolio_mobile/screens/post_list.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
@@ -84,11 +85,19 @@ class PortfolioActionCard extends StatelessWidget {
                 ),
               );
             }
-          } else if (item.name == 'New Post') {
+          } else if (item.name == 'View Posts') {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const PostFormPage()),
+              MaterialPageRoute(builder: (context) => const PostListPage()),
             );
+          } else if (item.name == 'New Post') {
+            final ok = await ensureLoggedIn(context);
+            if (ok && context.mounted) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const PostFormPage()),
+              );
+            }
           } else if (item.name == 'View Projects') {
             Navigator.push(
               context,

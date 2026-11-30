@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:myportofolio_mobile/models/post.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class PostFormPage extends StatefulWidget {
   const PostFormPage({super.key});
@@ -23,6 +28,68 @@ class _PostFormPageState extends State<PostFormPage> {
     'Technology',
     'Other',
   ];
+
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final authState = context.read<AuthState>();
+    final apiClient = context.read<ApiClient>();
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+
+    final newPost = Post(
+      title: _postTitle.trim(),
+      imageUrl: _imageUrl.trim().isEmpty ? null : _imageUrl.trim(),
+      content: _content.trim(),
+      category: _category.toLowerCase(),
+    );
+
+    try {
+      await apiClient.createPost(newPost, token: authState.token!);
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Success'),
+          content: const Text('Post successfully added to backend!'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401) {
+        await authState.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Session expired. Please log in again.'),
+          ),
+        );
+        await ensureLoggedIn(context);
+      } else if (e.statusCode == 403) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Unauthorized. You do not have permission to create a post.',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed: ${e.message}')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,38 +218,7 @@ class _PostFormPageState extends State<PostFormPage> {
                         Theme.of(context).colorScheme.secondary,
                       ),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text('New post added!'),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Post Title: $_postTitle'),
-                                    Text('Image URL: $_imageUrl'),
-                                    Text('Content: $_content'),
-                                    Text('Category: $_category'),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    _formKey.currentState!.reset();
-                                  },
-                                  child: const Text('OK'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      }
-                    },
+                    onPressed: _submitForm,
                     child: const Text(
                       "Save",
                       style: TextStyle(

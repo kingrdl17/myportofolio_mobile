@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/post_form.dart';
+import 'package:myportofolio_mobile/screens/post_list.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
@@ -101,14 +102,28 @@ class LeftDrawer extends StatelessWidget {
               },
             ),
           ListTile(
-            leading: const Icon(Icons.create_outlined),
-            title: const Text('New Post'),
+            leading: const Icon(Icons.article_outlined),
+            title: const Text('View Posts'),
             onTap: () {
               HapticFeedback.selectionClick();
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => PostFormPage()),
+                MaterialPageRoute(builder: (context) => const PostListPage()),
               );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.create_outlined),
+            title: const Text('New Post'),
+            onTap: () async {
+              HapticFeedback.selectionClick();
+              final ok = await ensureLoggedIn(context);
+              if (ok && context.mounted) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const PostFormPage()),
+                );
+              }
             },
           ),
         ],
