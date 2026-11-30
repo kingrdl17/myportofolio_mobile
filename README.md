@@ -31,9 +31,8 @@ Personal portfolio app built on Flutter, integrated with the [Django REST Framew
    ```
 
 ## AI Disclosure
-- **Tools used:** Antigravity (AI coding assistant).
-- **Prompting strategy:** Provided the assignment checklist and existing Tutorial 10 / Assignment 8 codebase, then iteratively reviewed generated models, API client methods, screens, and tests against the Django DRF serializers and rubric.
-- **Assisted parts:** Scaffolding the `Post` `@JsonSerializable` model, extending `ApiClient` with `GET`/`POST` endpoints, building `PostListPage` and `PostDetailPage`, refactoring `PostFormPage` for token-authenticated submission and `401` handling, writing `MockClient` unit tests, and drafting the Assignment 9 documentation. All generated code was reviewed and verified with `build_runner`, `dart format`, `flutter analyze`, and `flutter test`.
+- **Tools used:** Antigravity.
+- **Prompting strategy:** Meng-upload assignment dan menggunakan AI untuk membantu meringkas tugas yang perlu dilakukan.
 
 ## Essays
 ### Tugas 7
